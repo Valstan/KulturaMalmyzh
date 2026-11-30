@@ -40,6 +40,8 @@ corepack pnpm -C web dev            # http://localhost:3005  ·  админка 
 | [`web/`](web/) | Next + Payload приложение (коллекции, фронт, админка) |
 | [`.github/workflows/`](.github/workflows/) | CI: `deploy-prod.yml`, `apply-migration.yml` |
 | [`deploy/`](deploy/) | `dkmalmyzh.service` — systemd-юнит прод-сервера |
+| [`docs/brain/`](docs/brain/) | Мозг проекта: линза (карта), реестр экспертов, порядок приёма, протоколы разборов |
+| [`AGENTS.md`](AGENTS.md) | Конституция проекта — правила и границы для любого агента |
 
 ## Деплой (кратко)
 
