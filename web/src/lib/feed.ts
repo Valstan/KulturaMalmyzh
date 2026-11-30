@@ -22,6 +22,8 @@ type FeedQuery = {
   page?: number
   limit?: number
   institutionSlug?: string | null
+  /** Уже найденный id учреждения — чтобы не искать его второй раз. */
+  institutionId?: string | number | null
   type?: FeedType | null
   q?: string | null
 }
@@ -39,17 +41,22 @@ export async function getFeedPage(query: FeedQuery = {}): Promise<FeedPage> {
     // ПУСТАЯ лента, а не общая. Иначе любой выдуманный слаг в адресе отдал бы
     // посетителю все новости района вместо пустого раздела.
     if (isMentionFeed(slug)) {
-      return getMentionFeedPage(payload, slug, query.type ?? null, page, limit)
+      return getMentionFeedPage(payload, slug, query.type ?? null, page, limit, query.q ?? null)
     }
-    const found = await payload.find({
-      collection: 'institutions',
-      where: { slug: { equals: slug }, _status: { equals: 'published' } },
-      depth: 0,
-      limit: 1,
-    })
-    const id = found.docs[0]?.id as string | number | undefined
-    if (id === undefined || id === null) return emptyFeedPage(page)
-    institutionId = id
+    const knownId = query.institutionId
+    if (knownId !== undefined && knownId !== null) {
+      institutionId = knownId
+    } else {
+      const found = await payload.find({
+        collection: 'institutions',
+        where: { slug: { equals: slug }, _status: { equals: 'published' } },
+        depth: 0,
+        limit: 1,
+      })
+      const id = found.docs[0]?.id as string | number | undefined
+      if (id === undefined || id === null) return emptyFeedPage(page)
+      institutionId = id
+    }
   }
 
   const res = await payload.find({
@@ -84,13 +91,14 @@ async function getMentionFeedPage(
   type: FeedType | null,
   page: number,
   limit: number,
+  q?: string | null,
 ): Promise<FeedPage> {
   const stems = mentionStems(slug)
   if (stems.length === 0) return emptyFeedPage(page)
 
   const res = await payload.find({
     collection: 'posts',
-    where: mentionWhere(stems, type) as Where,
+    where: mentionWhere(stems, type, q) as Where,
     sort: '-date',
     depth: 1,
     // Страховка от «лента разрослась»: такой раздел по определению единичный.

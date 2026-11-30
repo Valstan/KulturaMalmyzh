@@ -52,7 +52,13 @@ const int = (value: unknown, fallback: number): number => {
 // Разбор строки запроса `/api/feed`. Чистая функция — ради неё есть юниты:
 // страницу может попросить кто угодно, и «мусор в параметре» не должен ни
 // 500-ить, ни молча отдать чужую выборку.
-export function parseFeedQuery(params: URLSearchParams | Record<string, string | undefined>): {
+//
+// Разбирает и параметры СТРАНИЦЫ (`?q=…&institution=…`): Next отдаёт их
+// объектом, где значение может быть списком (`?q=a&q=b`). Правила одни и те же
+// для API и для страницы — иначе «обрезали до 64» разъедется между ними.
+export function parseFeedQuery(
+  params: URLSearchParams | Record<string, string | string[] | undefined>,
+): {
   page: number
   limit: number
   institutionSlug: string | null
@@ -61,7 +67,10 @@ export function parseFeedQuery(params: URLSearchParams | Record<string, string |
 } {
   const get = (key: string): string | null => {
     if (params instanceof URLSearchParams) return params.get(key)
-    const value = (params as Record<string, string | undefined>)[key]
+    const value = (params as Record<string, string | string[] | undefined>)[key]
+    // Повторяющийся параметр — берём первый: «мусор в параметре» не должен
+    // ни 500-ить, ни молча отдать чужую выборку.
+    if (Array.isArray(value)) return value[0] ?? null
     return typeof value === 'string' ? value : null
   }
   const rawPage = int(get('page'), 1)
@@ -197,10 +206,16 @@ export function emptyFeedPage(page = 1): FeedPage {
 // — jsonb, по нему `LIKE` не пойдёт), а эта проверка идёт вторым слоем уже по
 // заголовкам: «Малый Китяк» не должен попасть под «Большой Китяк» из-за одной
 // общей части «китяк».
-export function mentionWhere(stems: string[], type?: FeedType | null): FeedWhere {
+export function mentionWhere(stems: string[], type?: FeedType | null, q?: string | null): FeedWhere {
   const titleClauses = stems.map((stem) => ({ title: { like: `%${stem}%` } }))
   const clauses: FeedWhere[] = [{ _status: { equals: 'published' } }, ...titleClauses]
   if (type) clauses.push({ type: { equals: type } })
+  // Поиск — теми же токенами, что у обычной ленты. Раздел без своего
+  // сообщества не должен молча игнорировать запрос: «ничего не нашлось» и
+  // «показаны все» — это разные ответы, и посетитель должен видеть правду.
+  for (const token of searchTokens(q)) {
+    clauses.push({ title: { like: `%${token}%` } })
+  }
   return { and: clauses }
 }
 
