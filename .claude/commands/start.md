@@ -29,7 +29,8 @@ description: Старт сессии «Культура Малмыжского �
    ```
    `urgency: high` выдели отдельно. Письма без `compliance`: `kind: directive`→MUST, `kind: idea`→SHOULD.
 5. **Прочитай** `docs/SESSION_HANDOFF.md` — статус, нитка, следующий шаг. Если `Updated:` старше 14 дней — пометь «может быть неактуально».
-6. **Сводка main:** `git log --oneline -5` и `git status`.
-7. Кратко предложи следующий шаг из handoff.
+6. **Мозг проекта:** прочитай [`docs/brain/LENS.md`](../../docs/brain/LENS.md) — карта модулей и связей (это дешевле, чем перечитывать код). Берёшь **новое задание** — пройди порядок приёма [`docs/brain/INTAKE.md`](../../docs/brain/INTAKE.md): подъём опыта (шаг 0), разбор координатора, роли по реестру [`docs/brain/ROLES.md`](../../docs/brain/ROLES.md). Протокол пиши в `docs/brain/sessions/` по шаблону.
+7. **Сводка main:** `git log --oneline -5` и `git status`.
+8. Кратко предложи следующий шаг из handoff.
 
 Не начинай правки кода до завершения шагов 1–5.

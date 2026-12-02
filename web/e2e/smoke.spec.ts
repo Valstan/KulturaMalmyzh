@@ -5,6 +5,7 @@ import {
   CI_CYRILLIC_POST_SLUG,
   CI_CYRILLIC_POST_TEXT,
   CI_CYRILLIC_POST_TITLE,
+  CI_DISTRICT_POST_TITLE,
   CI_DRAFT_INSTITUTION_SLUG,
   CI_DRAFT_INSTITUTION_TITLE,
   CI_DRAFT_POST_SLUG,
@@ -156,6 +157,51 @@ test.describe('публичные страницы открываются в б�
   test('несуществующий дом культуры даёт 404', async ({ page }) => {
     const res = await page.goto('/dk/такого-дк-нет')
     expect(res?.status()).toBe(404)
+  })
+
+  // Поиск по разделу: форма в разделе ведёт в общую ленту с фильтром
+  // `institution=<слаг>`. Раздел остаётся ISR-страницей, а поиск — динамический,
+  // как у `/news`.
+  //
+  // Проверяется главное: фильтр ОТСЕКАЕТ чужие материалы. Запрос «CI» подходит
+  // и материалу раздела, и общерайонному — поэтому «районного не видно» здесь
+  // доказывает именно фильтр, а не случайность совпадения.
+  test('поиск по разделу находит своё и не показывает чужие материалы района', async ({ page }) => {
+    await withoutPageErrors(page, async () => {
+      await page.goto(`/dk/${CI_INSTITUTION_SLUG}`)
+
+      // Форма в разделе: обычная GET-форма на общую ленту с фильтром раздела.
+      const form = page.locator('form.dk-search[action="/news"]')
+      await expect(form).toBeVisible()
+      await expect(form.locator('input[name="institution"]')).toHaveValue(CI_INSTITUTION_SLUG)
+
+      await form.locator('input[name="q"]').fill('CI')
+      await form.locator('input[name="q"]').press('Enter')
+
+      await expect(page).toHaveURL(/\/news\?.*institution=/)
+      await expect(page.getByRole('link', { name: CI_POST_TITLE_UPDATED })).toBeVisible()
+      await expect(page.getByRole('link', { name: CI_DISTRICT_POST_TITLE })).toHaveCount(0)
+      await expect(page.locator('.dk-search__status')).toContainText('Найдено')
+    })
+  })
+
+  // Тупик — это «ничего не нашлось» без выхода. Слово «общерайонный» есть в
+  // районе, но не в разделе: посетитель должен получить не стену, а подсказку
+  // и ссылку.
+  test('пустой результат в разделе не оставляет тупика — есть выход в район', async ({ page }) => {
+    await withoutPageErrors(page, async () => {
+      await page.goto(`/news?institution=${CI_INSTITUTION_SLUG}&q=общерайонный`)
+
+      await expect(page.locator('.muted').filter({ hasText: 'ничего не нашлось' })).toBeVisible()
+      await expect(page.getByRole('link', { name: 'Искать по всему району' })).toBeVisible()
+
+      const exit = page.getByRole('link', { name: 'Показать их' })
+      await expect(exit).toBeVisible()
+      await exit.click()
+
+      await expect(page).toHaveURL(/\/news\?q=/)
+      await expect(page.getByRole('link', { name: CI_DISTRICT_POST_TITLE })).toBeVisible()
+    })
   })
 
   // Раздел, у которого живое описание в базе пустое, всё равно обязан отдать

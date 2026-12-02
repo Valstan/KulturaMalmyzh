@@ -16,6 +16,8 @@ import {
   CI_DRAFT_INSTITUTION_TITLE,
   CI_DRAFT_POST_SLUG,
   CI_DRAFT_POST_TITLE,
+  CI_DISTRICT_POST_SLUG,
+  CI_DISTRICT_POST_TITLE,
   CI_CYRILLIC_POST_SLUG,
   CI_CYRILLIC_POST_TEXT,
   CI_CYRILLIC_POST_TITLE,
@@ -79,7 +81,7 @@ const main = async () => {
     },
   })
 
-  console.log(`шаг 1/6 — создание дома культуры: ок (id ${institution.id})`)
+  console.log(`шаг 1/10 — создание дома культуры: ок (id ${institution.id})`)
 
   const institutionUpdated = await payload.update({
     collection: 'institutions',
@@ -91,7 +93,7 @@ const main = async () => {
     },
   })
 
-  console.log('шаг 2/6 — обновление дома культуры: ок')
+  console.log('шаг 2/10 — обновление дома культуры: ок')
 
   const page = await payload.create({
     collection: 'pages',
@@ -103,7 +105,7 @@ const main = async () => {
     },
   })
 
-  console.log(`шаг 3/6 — создание страницы: ок (id ${page.id})`)
+  console.log(`шаг 3/10 — создание страницы: ок (id ${page.id})`)
 
   const post = await payload.create({
     collection: 'posts',
@@ -120,7 +122,7 @@ const main = async () => {
     },
   })
 
-  console.log(`шаг 4/6 — создание новости со связью на дом культуры: ок (id ${post.id})`)
+  console.log(`шаг 4/10 — создание новости со связью на дом культуры: ок (id ${post.id})`)
 
   // Путь ОБНОВЛЕНИЯ — то, ради чего сид и стоит в гейте.
   const updated = await payload.update({
@@ -133,7 +135,7 @@ const main = async () => {
     },
   })
 
-  console.log('шаг 5/6 — обновление существующей новости: ок')
+  console.log('шаг 5/10 — обновление существующей новости: ок')
 
   const event = await payload.create({
     collection: 'posts',
@@ -149,7 +151,25 @@ const main = async () => {
     },
   })
 
-  console.log(`шаг 6/9 — создание предстоящей афиши: ок (id ${event.id})`)
+  console.log(`шаг 6/10 — создание предстоящей афиши: ок (id ${event.id})`)
+
+  // Общерайонный материал — без привязки к дому культуры. Проверять фильтр
+  // «лента раздела» без него нечем: все прочие засеянные новости принадлежат
+  // ci-dk, и отфильтрованная лента совпала бы с общей.
+  const districtPost = await payload.create({
+    collection: 'posts',
+    context: ctx,
+    data: {
+      title: CI_DISTRICT_POST_TITLE,
+      slug: CI_DISTRICT_POST_SLUG,
+      date: '2026-01-03T00:00:00.000Z',
+      type: 'news',
+      source: 'manual',
+      _status: 'published',
+    },
+  })
+
+  console.log(`шаг 7/10 — создание общерайонного материала: ок (id ${districtPost.id})`)
 
   // Черновики — специально, чтобы негативные проверки e2e имели что не находить.
   // Пока в базе гейта лежало только опубликованное, тест «черновик не виден» был
@@ -184,7 +204,7 @@ const main = async () => {
   })
 
   console.log(
-    `шаг 7/9 — черновики для негативных проверок: ок (учреждение ${draftInstitution.id}, новость ${draftPost.id})`,
+    `шаг 8/10 — черновики для негативных проверок: ок (учреждение ${draftInstitution.id}, новость ${draftPost.id})`,
   )
 
   // Кириллический адрес: проверяет, что метаданные декодируют `params.slug`.
@@ -205,7 +225,7 @@ const main = async () => {
     },
   })
 
-  console.log(`шаг 8/9 — новость с кириллическим адресом: ок (id ${cyrillicPost.id})`)
+  console.log(`шаг 9/10 — новость с кириллическим адресом: ок (id ${cyrillicPost.id})`)
 
   // Настоящий медиафайл для проверки HEAD (Д1): e2e открывает
   // /api/media/file/<имя> методами GET и HEAD. PNG 1x1 — без сети и CDN.
@@ -225,7 +245,7 @@ const main = async () => {
     },
   })
 
-  console.log(`шаг 9/9 — медиа для проверки HEAD: ок (id ${headMedia.id})`)
+  console.log(`шаг 10/10 — медиа для проверки HEAD: ок (id ${headMedia.id})`)
 
   // Проверяем результат фактом, а не отсутствием исключения: сид, который
   // «отработал» и ничего не создал, оставил бы пререндер таким же пустым.

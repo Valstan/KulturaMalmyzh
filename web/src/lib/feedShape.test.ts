@@ -62,6 +62,20 @@ describe('parseFeedQuery', () => {
   it('поиск режется по длине, а не роняет запрос', () => {
     expect(parse(`q=${'а'.repeat(200)}`).q).toHaveLength(64)
   })
+
+  it('параметры страницы разбираются теми же правилами, что и API', () => {
+    // Next отдаёт searchParams объектом, где значение может быть списком.
+    // Страница и API обязаны понимать параметр одинаково — иначе первая
+    // страница и догрузка показывают разное.
+    const page = parseFeedQuery({ q: 'концерт', institution: 'kalinino' })
+    expect(page.q).toBe('концерт')
+    expect(page.institutionSlug).toBe('kalinino')
+  })
+
+  it('повторяющийся параметр — берётся первый, а не случайный', () => {
+    expect(parseFeedQuery({ q: ['первый', 'второй'] }).q).toBe('первый')
+    expect(parseFeedQuery({ institution: ['rckd', 'nosly'] }).institutionSlug).toBe('rckd')
+  })
 })
 
 describe('feedWhere', () => {
@@ -245,6 +259,25 @@ describe('mentionWhere', () => {
   it('вид записи добавляется третьим условием', () => {
     expect(mentionWhere(['носл'], 'event')).toEqual({
       and: [{ _status: { equals: 'published' } }, { title: { like: '%носл%' } }, { type: { equals: 'event' } }],
+    })
+  })
+
+  it('поиск добавляется условием по заголовку — раздел не игнорирует запрос', () => {
+    // Раздел без своего сообщества собирает ленту «по упоминанию». Если бы он
+    // запрос игнорировал, посетитель увидел бы «ничего не нашлось» или, что
+    // хуже, ВСЕ материалы вместо отфильтрованных.
+    expect(mentionWhere(['носл'], null, 'питрау')).toEqual({
+      and: [
+        { _status: { equals: 'published' } },
+        { title: { like: '%носл%' } },
+        { title: { like: '%питрау%' } },
+      ],
+    })
+  })
+
+  it('пустой поиск условие не ставит', () => {
+    expect(mentionWhere(['носл'], null, '   ')).toEqual({
+      and: [{ _status: { equals: 'published' } }, { title: { like: '%носл%' } }],
     })
   })
 })

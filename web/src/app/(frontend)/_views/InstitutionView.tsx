@@ -131,6 +131,28 @@ export async function InstitutionView({ slug }: { slug: string }) {
       {institution.description ? <p className="hero__subtitle">{institution.description}</p> : null}
       {mentionFeed ? <p className="muted">{MENTION_FEED_NOTE}</p> : null}
 
+      {/* Поиск по разделу — обычная GET-форма на общую ленту с фильтром
+          `institution=<слаг>`. Форма, а не скрипт: работает без JS, адрес
+          результата можно переслать, а раздел остаётся ISR-страницей — сам
+          поиск динамический, как у `/news`. Отдельной страницы поиска по
+          разделу не заводим: 31 раздел остался бы кэшируемым, а не 31
+          динамическая страница на единственном vCPU. */}
+      <form className="dk-search" action="/news" method="get" role="search">
+        <label className="dk-search__label" htmlFor="dk-section-search-input">
+          Поиск по разделу
+        </label>
+        <input
+          id="dk-section-search-input"
+          className="dk-search__input"
+          type="search"
+          name="q"
+          maxLength={64}
+          autoComplete="off"
+          placeholder="например: концерт, ярмарка, Китяк"
+        />
+        <input type="hidden" name="institution" value={sectionSlug} />
+      </form>
+
       <RichText data={institution.content} />
 
       {institution.address || institution.phone || hasWebsite || vkLinks.length > 0 ? (
